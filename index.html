@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>KINO SILKA</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;font-family:sans-serif}body{background:#0b0f19;color:#f1f5f9;padding:16px}.c{max-width:900px;margin:auto}header{text-align:center;padding:20px 0;border-bottom:1px solid #1e293b;margin-bottom:20px}h1{color:#38bdf8}.tabs{display:flex;gap:10px;justify-content:center;margin-top:14px}.tab{background:#1e293b;color:#fff;border:1px solid #334155;padding:10px 18px;border-radius:8px;cursor:pointer}.tab.act{background:#0284c7}.card{background:#111827;border:1px solid #1f2937;border-radius:12px;padding:18px;margin-bottom:20px}input{width:100%;padding:12px;margin-bottom:10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff}.btn{background:#0284c7;color:#fff;border:0;padding:12px;border-radius:8px;font-weight:700;width:100%;cursor:pointer}.del{background:#dc2626;padding:6px 10px;width:auto}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}.item{background:#0f172a;border:1px solid #1e293b;border-radius:10px;overflow:hidden}.poster{width:100%;height:270px;object-fit:cover;background:#1e293b;display:flex;align-items:center;justify-content:center}.info{padding:12px}.code{color:#38bdf8;font-size:12px;font-weight:700}.watch{display:inline-block;background:#16a34a;color:#fff;text-decoration:none;padding:8px 12px;border-radius:6px;font-size:14px;margin-right:6px}.hid{display:none}
+</style>
+</head>
+<body>
+<div class="c">
+<header><h1>KINO SILKA</h1><p>Kinolar katalogi</p><div class="tabs"><button class="tab act" onclick="st('cat')">Kinolar</button><button class="tab" onclick="st('adm')">Admin</button></div></header>
+<div id="cat"><input id="q" placeholder="Kino nomi yoki kodi..." oninput="ren()"><div class="card"><div id="list" class="grid">Yuklanmoqda...</div></div></div>
+<div id="log" class="hid"><div class="card"><form id="lf"><input type="password" id="pw" placeholder="Admin paroli" required><button class="btn">Kirish</button></form></div></div>
+<div id="adm" class="hid"><div class="card"><button class="btn del" style="float:right" onclick="out()">Chiqish</button><h3 style="margin-bottom:12px">Kino qo'shish</h3><form id="mf"><input id="t" placeholder="Kino nomi" required><input id="cd" placeholder="Kino kodi" required><input type="url" id="p" placeholder="Rasm havolasi (ixtiyoriy)"><input type="url" id="u" placeholder="Tomosha havolasi" required><button class="btn" id="sb">Saqlash</button></form></div></div>
+</div>
+<script type="module">
+const base = "https://www.gstatic" + ".com/firebasejs/10.12.2/";
+const { initializeApp } = await import(base + "firebase-app.js");
+const { getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc, query, orderBy, serverTimestamp } = await import(base + "firebase-firestore.js");
+const PAROL = "abutolib";
+const app = initializeApp({
+  apiKey: "AIzaSyDKKBIqyTqtFtT5QaWB_SJ_cApsRQuLa6c",
+  authDomain: "kino-silka" + ".firebaseapp.com",
+  projectId: "kino-silka",
+  storageBucket: "kino-silka" + ".firebasestorage.app",
+  messagingSenderId: "28659406178",
+  appId: "1:28659406178:web:84423d92e4318fba5dc83b"
+});
+const db = getFirestore(app), col = collection(db, "kinolar");
+let all = new Array(), isA = sessionStorage.getItem("ks_a") === "1";
+onSnapshot(query(col, orderBy("at", "desc")), s => { all = s.docs.map(d => ({ id: d.id, ...d.data() })); ren(); }, e => { list.innerHTML = "Xato: " + e.message; });
+lf.onsubmit = e => { e.preventDefault(); if (pw.value === PAROL) { isA = true; sessionStorage.setItem("ks_a", "1"); pw.value = ""; st("adm"); ren(); } else alert("Parol xato!"); };
+window.out = () => { isA = false; sessionStorage.removeItem("ks_a"); st("cat"); ren(); };
+mf.onsubmit = async e => { e.preventDefault(); sb.disabled = true; try { await addDoc(col, { t: t.value.trim(), cd: cd.value.trim(), p: p.value.trim(), u: u.value.trim(), at: serverTimestamp() }); e.target.reset(); alert("Saqlandi!"); st("cat"); } catch (err) { alert(err.message); } sb.disabled = false; };
+window.del = async id => { if (confirm("O'chirilsinmi?")) await deleteDoc(doc(db, "kinolar", id)); };
+window.ren = () => { const s = q.value.toLowerCase(), f = all.filter(m => (m.t || "").toLowerCase().includes(s) || (m.cd || "").toLowerCase().includes(s)); list.innerHTML = ""; if (!f.length) { list.textContent = "Kinolar topilmadi."; return; } f.forEach(m => { const d = document.createElement("div"); d.className = "item"; d.innerHTML = (m.p ? '<img src="' + m.p + '" class="poster">' : '<div class="poster">Rasm yo\'q</div>') + '<div class="info"><div class="code">Kod: ' + m.cd + '</div><h4 style="margin:6px 0 10px">' + m.t + '</h4><a href="' + m.u + '" target="_blank" class="watch">Ko\'rish</a>' + (isA ? '<button class="btn del" onclick="del(\'' + m.id + '\')">X</button>' : '') + '</div>'; list.appendChild(d); }); };
+window.st = x => { cat.classList.toggle("hid", x !== "cat"); log.classList.toggle("hid", !(x === "adm" && !isA)); adm.classList.toggle("hid", !(x === "adm" && isA)); document.querySelectorAll(".tab").forEach((b, i) => b.classList.toggle("act", (x === "cat" && i === 0) || (x === "adm" && i === 1))); };
+</script>
+</body>
+</html>
